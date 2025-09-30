@@ -9,9 +9,9 @@ plan:
     - id: 0
       transactions:
         - contract-publish:
-            contract-name: tic-tac-toe
-            expected-sender: ST3P49R8XXQWG69S66MZASYPTTGNDKK0WW32RRJDN
-            cost: 90730
+            contract-name: tic-tac-toe-v2
+            expected-sender: STVP0WP3XXW9XZ2QEBBCA3XGC8ZE4XNFQHFEG8P1
+            cost: 188820
             path: contracts/tic-tac-toe.clar
             anchor-block-only: true
             clarity-version: 3
