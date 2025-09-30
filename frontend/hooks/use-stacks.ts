@@ -15,8 +15,22 @@ const appDetails = {
   icon: "https://cryptologos.cc/logos/stacks-stx-logo.png",
 };
 
-const appConfig = new AppConfig(["store_write"]);
-const userSession = new UserSession({ appConfig });
+let appConfig: AppConfig;
+let userSession: UserSession;
+
+function getAppConfig() {
+  if (!appConfig) {
+    appConfig = new AppConfig(["store_write"]);
+  }
+  return appConfig;
+}
+
+function getUserSession() {
+  if (!userSession) {
+    userSession = new UserSession({ appConfig: getAppConfig() });
+  }
+  return userSession;
+}
 
 export function useStacks() {
   const [userData, setUserData] = useState<UserData | null>(null);
@@ -28,12 +42,12 @@ export function useStacks() {
       onFinish: () => {
         window.location.reload();
       },
-      userSession,
+      userSession: getUserSession(),
     });
   }
 
   function disconnectWallet() {
-    userSession.signUserOut();
+    getUserSession().signUserOut();
     setUserData(null);
   }
 
@@ -124,12 +138,13 @@ export function useStacks() {
   }
 
   useEffect(() => {
-    if (userSession.isSignInPending()) {
-      userSession.handlePendingSignIn().then((userData) => {
+    const session = getUserSession();
+    if (session.isSignInPending()) {
+      session.handlePendingSignIn().then((userData) => {
         setUserData(userData);
       });
-    } else if (userSession.isUserSignedIn()) {
-      setUserData(userSession.loadUserData());
+    } else if (session.isUserSignedIn()) {
+      setUserData(session.loadUserData());
     }
   }, []);
 
