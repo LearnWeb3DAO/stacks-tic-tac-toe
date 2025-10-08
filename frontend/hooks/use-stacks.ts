@@ -1,4 +1,4 @@
-import { createNewGame, joinGame, Move, play } from "@/lib/contract";
+import { createNewGame, getUsername, joinGame, Move, play, registerUser } from "@/lib/contract";
 import { getStxBalance } from "@/lib/stx-utils";
 import {
   AppConfig,
@@ -21,6 +21,7 @@ const userSession = new UserSession({ appConfig });
 export function useStacks() {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [stxBalance, setStxBalance] = useState(0);
+  const [usernameOnContract, setUsernameOnContract] = useState("");
 
   function connectWallet() {
     showConnect({
@@ -123,14 +124,47 @@ export function useStacks() {
     }
   }
 
-  useEffect(() => {
-    if (userSession.isSignInPending()) {
-      userSession.handlePendingSignIn().then((userData) => {
-        setUserData(userData);
+  async function handleRegisterUser(username: string) {
+    if (typeof window === "undefined") return;
+   
+
+    try {
+      if (!userData) throw new Error("User not connected");
+      const txOptions = await registerUser(username);
+      await openContractCall({
+        ...txOptions,
+        appDetails,
+        onFinish: (data) => {
+          console.log(data);
+          window.alert("Sent register user transaction");
+        },
+        postConditionMode: PostConditionMode.Allow,
       });
-    } else if (userSession.isUserSignedIn()) {
-      setUserData(userSession.loadUserData());
+    } catch (_err) {
+      const err = _err as Error;
+      console.error(err);
+      window.alert(err.message);
     }
+  }
+
+  useEffect(() => {
+    const loadData = async()=> {
+      if (userSession.isSignInPending()) {
+        userSession.handlePendingSignIn().then((userData) => {
+          setUserData(userData);
+        });
+      } else if (userSession.isUserSignedIn()) {
+        setUserData(userSession.loadUserData());
+        const _userData = userSession.loadUserData()
+        const address = _userData.profile.stxAddress.testnet;
+        const _username  = await getUsername(address)
+        console.log("username is __", _username)
+        if(_username) setUsernameOnContract(String(_username))
+        
+      }
+    }
+    loadData();
+    
   }, []);
 
   useEffect(() => {
@@ -150,5 +184,7 @@ export function useStacks() {
     handleCreateGame,
     handleJoinGame,
     handlePlayGame,
+    handleRegisterUser,
+    usernameOnContract
   };
 }
