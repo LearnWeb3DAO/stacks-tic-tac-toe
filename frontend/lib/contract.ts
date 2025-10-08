@@ -1,18 +1,24 @@
 import { STACKS_TESTNET } from "@stacks/network";
 import {
   BooleanCV,
+  cvToJSON,
+  cvToString,
   cvToValue,
   fetchCallReadOnlyFunction,
+  getCVTypeString,
   ListCV,
   OptionalCV,
   PrincipalCV,
+  principalCV,
+  StringUtf8CV,
+  stringUtf8CV,
   TupleCV,
   uintCV,
   UIntCV,
 } from "@stacks/transactions";
 
-const CONTRACT_ADDRESS = "ST3P49R8XXQWG69S66MZASYPTTGNDKK0WW32RRJDN";
-const CONTRACT_NAME = "tic-tac-toe";
+const CONTRACT_ADDRESS = "ST2N04CYE3CQ1S354MZX4KHYJYD4QW25ZW37GQY7J";
+const CONTRACT_NAME = "tic";
 
 type GameCV = {
   "player-one": PrincipalCV;
@@ -145,4 +151,31 @@ export async function play(gameId: number, moveIndex: number, move: Move) {
   };
 
   return txOptions;
+}
+
+export async function registerUser(username: string) {
+  const txOptions = {
+    contractAddress: CONTRACT_ADDRESS,
+    contractName: CONTRACT_NAME,
+    functionName: "register-user",
+    functionArgs: [stringUtf8CV(username)],
+  };
+
+  return txOptions;
+}
+
+export async function getUsername(address: string) {
+  const username = (await fetchCallReadOnlyFunction({
+    contractAddress: CONTRACT_ADDRESS,
+    contractName: CONTRACT_NAME,
+    functionName: "get-user",
+    functionArgs: [principalCV(address)],
+    senderAddress: CONTRACT_ADDRESS,
+    network: STACKS_TESTNET,
+  })) as OptionalCV<TupleCV>;
+
+  if (username.type === "none") return null;
+  
+  const userTuple = username.value.value as any;
+  return userTuple.username?.value || null;
 }
