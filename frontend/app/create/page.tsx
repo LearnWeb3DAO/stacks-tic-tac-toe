@@ -1,90 +1,126 @@
 "use client";
 
 import { GameBoard } from "@/components/game-board";
+import { GamesList } from "@/components/games-list";
 import { useStacks } from "@/hooks/use-stacks";
-import { EMPTY_BOARD, Move } from "@/lib/contract";
-import { formatStx, parseStx } from "@/lib/stx-utils";
+import { Move } from "@/lib/contract";
 import { useState } from "react";
 
 export default function CreateGame() {
-  const { stxBalance, userData, connectWallet, handleCreateGame } = useStacks();
+  const { userData, handleCreateGame } = useStacks();
+  const [betAmount, setBetAmount] = useState<number>(100);
+  const [board, setBoard] = useState<number[]>(Array(9).fill(Move.Empty));
+  const [firstMove, setFirstMove] = useState<number | null>(null);
 
-  const [betAmount, setBetAmount] = useState(0);
-  // When creating a new game, the initial board is entirely empty
-  const [board, setBoard] = useState(EMPTY_BOARD);
+  const onCellClick = (index: number) => {
+    if (board[index] !== Move.Empty) return;
+    if (firstMove !== null) return; // Only allow one move
 
-  function onCellClick(index: number) {
-    // Update the board to be the empty board + the move played by the user
-    // Since this is inside 'Create Game', the user's move is the very first move and therefore always an X
-    const tempBoard = [...EMPTY_BOARD];
-    tempBoard[index] = Move.X;
-    setBoard(tempBoard);
-  }
+    const newBoard = [...board];
+    newBoard[index] = Move.X;
+    setBoard(newBoard);
+    setFirstMove(index);
+  };
 
-  async function onCreateGame() {
-    // Find the moveIndex (i.e. the cell) where the user played their move
-    const moveIndex = board.findIndex((cell) => cell !== Move.EMPTY);
-    const move = Move.X;
-    // Trigger the onchain transaction popup
-    await handleCreateGame(parseStx(betAmount), moveIndex, move);
+  const onCreateGame = async () => {
+    if (!userData) {
+      alert("Please connect your wallet first");
+      return;
+    }
+
+    if (firstMove === null) {
+      alert("Please make your first move by clicking a cell");
+      return;
+    }
+
+    if (betAmount <= 0) {
+      alert("Bet amount must be greater than 0");
+      return;
+    }
+
+    try {
+      await handleCreateGame(betAmount, firstMove, Move.X);
+      // Reset board after successful transaction
+      setBoard(Array(9).fill(Move.Empty));
+      setFirstMove(null);
+    } catch (error) {
+      console.error("Error creating game:", error);
+    }
+  };
+
+  const resetBoard = () => {
+    setBoard(Array(9).fill(Move.Empty));
+    setFirstMove(null);
+  };
+
+  if (!userData) {
+    return (
+      <main className="flex min-h-screen flex-col items-center gap-8 p-24">
+        <h1 className="text-3xl font-bold">Create New Game</h1>
+        <p className="text-gray-400">Connect your wallet to create a game</p>
+      </main>
+    );
   }
 
   return (
-    <section className="flex flex-col items-center py-20">
-      <div className="text-center mb-20">
-        <h1 className="text-4xl font-bold">Create Game</h1>
-        <span className="text-sm text-gray-500">
-          Make a bet and play your first move
-        </span>
-      </div>
+    <main className="flex min-h-screen flex-col items-center gap-8 p-24">
+      <h1 className="text-3xl font-bold">Create New Game</h1>
 
-      <div className="flex flex-col gap-4 w-[400px]">
-        <GameBoard
-          board={board}
-          onCellClick={onCellClick}
-          nextMove={Move.X}
-          cellClassName="size-32 text-6xl"
-        />
-
-        <div className="flex items-center gap-2 w-full">
-          <span className="">Bet: </span>
+      <div className="flex flex-col items-center gap-6 p-8 border border-gray-700 rounded-lg bg-gray-900">
+        <div className="flex flex-col gap-2 w-full">
+          <label className="text-sm font-semibold">Bet Amount (microSTX)</label>
           <input
             type="number"
-            className="w-full rounded bg-gray-800 px-1"
-            placeholder="0"
             value={betAmount}
-            onChange={(e) => {
-              setBetAmount(parseInt(e.target.value));
-            }}
+            onChange={(e) => setBetAmount(parseInt(e.target.value) || 0)}
+            className="px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-white"
+            placeholder="Enter bet amount"
+            min="1"
           />
-          <div
-            className="text-xs px-1 py-0.5 cursor-pointer hover:bg-gray-700 bg-gray-600 border border-gray-600 rounded"
-            onClick={() => {
-              setBetAmount(formatStx(stxBalance));
-            }}
-          >
-            Max
-          </div>
+          <p className="text-xs text-gray-400">
+            {betAmount / 1_000_000} STX (1 STX = 1,000,000 microSTX)
+          </p>
         </div>
 
-        {userData ? (
+        <div className="flex flex-col items-center gap-4">
+          <p className="text-sm text-gray-400">
+            Make your first move as X (click any cell)
+          </p>
+          <GameBoard
+            board={board}
+            onCellClick={onCellClick}
+            nextMove={Move.X}
+            cellClassName="size-32 text-6xl"
+          />
+        </div>
+
+        <div className="flex gap-4">
           <button
-            type="button"
-            className="bg-blue-500 text-white px-4 py-2 rounded"
+            onClick={resetBoard}
+            className="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition-colors"
+          >
+            Reset Board
+          </button>
+          <button
             onClick={onCreateGame}
+            disabled={firstMove === null}
+            className="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold disabled:bg-gray-700 disabled:cursor-not-allowed transition-colors"
           >
             Create Game
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={connectWallet}
-            className="bg-blue-500 text-white px-4 py-2 rounded"
-          >
-            Connect Wallet
-          </button>
+        </div>
+
+        {firstMove !== null && (
+          <p className="text-sm text-green-400">
+            ✓ First move selected at position {firstMove}
+          </p>
         )}
       </div>
-    </section>
+
+      <div className="w-full max-w-6xl mt-8">
+        <h2 className="text-2xl font-bold mb-4">All Games</h2>
+        <GamesList />
+      </div>
+    </main>
   );
 }

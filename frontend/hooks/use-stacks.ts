@@ -1,26 +1,28 @@
-import { createNewGame, joinGame, Move, play } from "@/lib/contract";
-import { getStxBalance } from "@/lib/stx-utils";
+import {
+  createGameTxOptions,
+  joinGameTxOptions,
+  playMoveTxOptions,
+} from "@/lib/contract";
 import {
   AppConfig,
   openContractCall,
   showConnect,
-  type UserData,
+  UserData,
   UserSession,
 } from "@stacks/connect";
-import { PostConditionMode } from "@stacks/transactions";
+import { STACKS_TESTNET } from "@stacks/network";
 import { useEffect, useState } from "react";
 
 const appDetails = {
   name: "Tic Tac Toe",
-  icon: "https://cryptologos.cc/logos/stacks-stx-logo.png",
+  icon: "https://stacks.org/favicon.ico",
 };
-
-const appConfig = new AppConfig(["store_write"]);
-const userSession = new UserSession({ appConfig });
 
 export function useStacks() {
   const [userData, setUserData] = useState<UserData | null>(null);
-  const [stxBalance, setStxBalance] = useState(0);
+
+  const appConfig = new AppConfig(["store_write"]);
+  const userSession = new UserSession({ appConfig });
 
   function connectWallet() {
     showConnect({
@@ -40,86 +42,84 @@ export function useStacks() {
   async function handleCreateGame(
     betAmount: number,
     moveIndex: number,
-    move: Move
+    move: number
   ) {
-    if (typeof window === "undefined") return;
-    if (moveIndex < 0 || moveIndex > 8) {
-      window.alert("Invalid move. Please make a valid move.");
-      return;
-    }
-    if (betAmount === 0) {
-      window.alert("Please make a bet");
-      return;
-    }
-
     try {
       if (!userData) throw new Error("User not connected");
-      const txOptions = await createNewGame(betAmount, moveIndex, move);
+
+      const options = createGameTxOptions(betAmount, moveIndex, move);
+
       await openContractCall({
-        ...txOptions,
+        ...options,
         appDetails,
+        network: STACKS_TESTNET,
         onFinish: (data) => {
-          console.log(data);
-          window.alert("Sent create game transaction");
+          console.log("Transaction submitted:", data.txId);
+          alert(`Game creation transaction submitted! TxID: ${data.txId}`);
         },
-        postConditionMode: PostConditionMode.Allow,
+        onCancel: () => {
+          console.log("Transaction cancelled");
+        },
       });
-    } catch (_err) {
-      const err = _err as Error;
-      console.error(err);
-      window.alert(err.message);
+    } catch (error) {
+      console.error("Error creating game:", error);
+      alert(`Error: ${(error as Error).message}`);
     }
   }
 
-  async function handleJoinGame(gameId: number, moveIndex: number, move: Move) {
-    if (typeof window === "undefined") return;
-    if (moveIndex < 0 || moveIndex > 8) {
-      window.alert("Invalid move. Please make a valid move.");
-      return;
-    }
-
+  async function handleJoinGame(
+    gameId: number,
+    moveIndex: number,
+    move: number
+  ) {
     try {
       if (!userData) throw new Error("User not connected");
-      const txOptions = await joinGame(gameId, moveIndex, move);
+
+      const options = joinGameTxOptions(gameId, moveIndex, move);
+
       await openContractCall({
-        ...txOptions,
+        ...options,
         appDetails,
+        network: STACKS_TESTNET,
         onFinish: (data) => {
-          console.log(data);
-          window.alert("Sent join game transaction");
+          console.log("Transaction submitted:", data.txId);
+          alert(`Join game transaction submitted! TxID: ${data.txId}`);
         },
-        postConditionMode: PostConditionMode.Allow,
+        onCancel: () => {
+          console.log("Transaction cancelled");
+        },
       });
-    } catch (_err) {
-      const err = _err as Error;
-      console.error(err);
-      window.alert(err.message);
+    } catch (error) {
+      console.error("Error joining game:", error);
+      alert(`Error: ${(error as Error).message}`);
     }
   }
 
-  async function handlePlayGame(gameId: number, moveIndex: number, move: Move) {
-    if (typeof window === "undefined") return;
-    if (moveIndex < 0 || moveIndex > 8) {
-      window.alert("Invalid move. Please make a valid move.");
-      return;
-    }
-
+  async function handlePlayMove(
+    gameId: number,
+    moveIndex: number,
+    move: number
+  ) {
     try {
       if (!userData) throw new Error("User not connected");
-      const txOptions = await play(gameId, moveIndex, move);
+
+      const options = playMoveTxOptions(gameId, moveIndex, move);
+
       await openContractCall({
-        ...txOptions,
+        ...options,
         appDetails,
+        network: STACKS_TESTNET,
         onFinish: (data) => {
-          console.log(data);
-          window.alert("Sent play game transaction");
+          console.log("Transaction submitted:", data.txId);
+          alert(`Move transaction submitted! TxID: ${data.txId}`);
         },
-        postConditionMode: PostConditionMode.Allow,
+        onCancel: () => {
+          console.log("Transaction cancelled");
+        },
       });
-    } catch (_err) {
-      const err = _err as Error;
-      console.error(err);
-      window.alert(err.message);
+    } catch (error) {
+      console.error("Error playing move:", error);
+      alert(`Error: ${(error as Error).message}`);
     }
   }
 
@@ -133,22 +133,12 @@ export function useStacks() {
     }
   }, []);
 
-  useEffect(() => {
-    if (userData) {
-      const address = userData.profile.stxAddress.testnet;
-      getStxBalance(address).then((balance) => {
-        setStxBalance(balance);
-      });
-    }
-  }, [userData]);
-
   return {
     userData,
-    stxBalance,
-    connectWallet,
-    disconnectWallet,
     handleCreateGame,
     handleJoinGame,
-    handlePlayGame,
+    handlePlayMove,
+    connectWallet,
+    disconnectWallet,
   };
 }
