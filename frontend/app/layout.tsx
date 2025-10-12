@@ -3,8 +3,8 @@ import "./globals.css";
 import { Navbar } from "@/components/navbar";
 
 export const metadata: Metadata = {
-  title: "Tic Tac Toe",
-  description: "Play Tic Tac Toe on Stacks",
+  title: "Tic Tac Toe on Stacks",
+  description: "Play Tic Tac Toe with STX betting on the Stacks blockchain",
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
+      <body className="antialiased">
         <Navbar />
         {children}
       </body>

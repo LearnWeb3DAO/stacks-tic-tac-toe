@@ -22,6 +22,49 @@
     }
 )
 
+;; Leaderboard storage - tracks player statistics across all games
+(define-map player-stats
+    principal  ;; Player address
+    {
+        games-played: uint,
+        games-won: uint,
+        total-stx-earned: uint,
+        total-stx-wagered: uint
+    }
+)
+
+;; Helper to get or initialize player stats
+(define-private (get-player-stats (player principal))
+    (default-to
+        {
+            games-played: u0,
+            games-won: u0,
+            total-stx-earned: u0,
+            total-stx-wagered: u0
+        }
+        (map-get? player-stats player)
+    )
+)
+
+;; Read-only function to get player statistics
+(define-read-only (get-leaderboard-stats (player principal))
+    (ok (get-player-stats player))
+)
+
+;; Read-only function to get win rate (returns percentage * 100 for precision)
+(define-read-only (get-win-rate (player principal))
+    (let (
+        (stats (get-player-stats player))
+        (total-games (get games-played stats))
+        (wins (get games-won stats))
+    )
+        (if (is-eq total-games u0)
+            (ok u0)
+            (ok (/ (* wins u10000) total-games))  ;; Returns win rate * 100 for precision
+        )
+    )
+)
+
 (define-public (create-game (bet-amount uint) (move-index uint) (move uint))
     (let (
         ;; Get the Game ID to use for creation of this new game
@@ -39,6 +82,8 @@
             board: game-board,
             winner: none
         })
+        ;; Get creator's current stats for updating
+        (creator-stats (get-player-stats contract-caller))
     )
 
     ;; Ensure that user has put up a bet amount greater than the minimum
@@ -50,10 +95,20 @@
 
     ;; Transfer the bet amount STX from user to this contract
     (try! (stx-transfer? bet-amount contract-caller THIS_CONTRACT))
+    
     ;; Update the games map with the new game data
     (map-set games game-id game-data)
+    
     ;; Increment the Game ID counter
     (var-set latest-game-id (+ game-id u1))
+
+    ;; Update player stats for game creator
+    (map-set player-stats contract-caller
+        (merge creator-stats {
+            games-played: (+ (get games-played creator-stats) u1),
+            total-stx-wagered: (+ (get total-stx-wagered creator-stats) bet-amount)
+        })
+    )
 
     ;; Log the creation of the new game
     (print { action: "create-game", data: game-data})
@@ -76,6 +131,8 @@
             player-two: (some contract-caller),
             is-player-one-turn: true
         }))
+        ;; Get joiner's current stats for updating
+        (joiner-stats (get-player-stats contract-caller))
     )
 
     ;; Ensure that the game being joined is able to be joined
@@ -88,8 +145,17 @@
 
     ;; Transfer the bet amount STX from user to this contract
     (try! (stx-transfer? (get bet-amount original-game-data) contract-caller THIS_CONTRACT))
+    
     ;; Update the games map with the new game data
     (map-set games game-id game-data)
+
+    ;; Update player stats for game joiner
+    (map-set player-stats contract-caller
+        (merge joiner-stats {
+            games-played: (+ (get games-played joiner-stats) u1),
+            total-stx-wagered: (+ (get total-stx-wagered joiner-stats) (get bet-amount original-game-data))
+        })
+    )
 
     ;; Log the joining of the game
     (print { action: "join-game", data: game-data})
@@ -131,8 +197,26 @@
     ;; Ensure that the move meets validity requirements
     (asserts! (validate-move original-board move-index move) (err ERR_INVALID_MOVE))
 
-    ;; if the game has been won, transfer the (bet amount * 2 = both players bets) STX to the winner
-    (if is-now-winner (try! (as-contract (stx-transfer? (* u2 (get bet-amount game-data)) tx-sender player-turn))) false)
+    ;; If game has been won, handle winner payout and stats
+    (if is-now-winner
+        (begin
+            ;; Transfer prize to winner
+            (try! (as-contract (stx-transfer? (* u2 (get bet-amount game-data)) tx-sender player-turn)))
+            
+            ;; Update winner's stats
+            (let (
+                (winner-stats (get-player-stats player-turn))
+            )
+                (map-set player-stats player-turn
+                    (merge winner-stats {
+                        games-won: (+ (get games-won winner-stats) u1),
+                        total-stx-earned: (+ (get total-stx-earned winner-stats) (* u2 (get bet-amount game-data)))
+                    })
+                )
+            )
+        )
+        false
+    )
 
     ;; Update the games map with the new game data
     (map-set games game-id game-data)

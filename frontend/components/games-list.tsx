@@ -1,168 +1,243 @@
 "use client";
 
-import { Game } from "@/lib/contract";
-import Link from "next/link";
-import { GameBoard } from "./game-board";
-import { useStacks } from "@/hooks/use-stacks";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getAllGames, type Game } from "@/lib/contract";
 import { formatStx } from "@/lib/stx-utils";
+import Link from "next/link";
+import { useStacks } from "@/hooks/use-stacks";
 
-export function GamesList({ games }: { games: Game[] }) {
+export function GamesList() {
   const { userData } = useStacks();
+  const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // User Games are games in which the user is a player
-  // and a winner has not been decided yet
-  const userGames = useMemo(() => {
-    if (!userData) return [];
+  useEffect(() => {
+    async function fetchGames() {
+      try {
+        const allGames = await getAllGames();
+        setGames(allGames);
+      } catch (error) {
+        console.error("Error fetching games:", error);
+        setGames([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchGames();
+
+    // Refresh games every 10 seconds
+    const interval = setInterval(fetchGames, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Filter games by user
+  const myGames = useMemo(() => {
+    if (!userData || !games) return [];
     const userAddress = userData.profile.stxAddress.testnet;
-    const filteredGames = games.filter(
-      (game) =>
-        (game["player-one"] === userAddress ||
-          game["player-two"] === userAddress) &&
-        game.winner === null
-    );
-    return filteredGames;
-  }, [userData, games]);
-
-  // Joinable games are games in which there still isn't a second player
-  // and also the currently logged in user is not the creator of the game
-  const joinableGames = useMemo(() => {
-    if (!userData) return [];
-    const userAddress = userData.profile.stxAddress.testnet;
-
     return games.filter(
       (game) =>
-        game.winner === null &&
-        game["player-one"] !== userAddress &&
-        game["player-two"] === null
+        game.playerOne === userAddress ||
+        game.playerTwo === userAddress
     );
   }, [games, userData]);
 
+  // Active games are games waiting for a second player or in progress
+  const activeGames = useMemo(() => {
+    if (!games) return [];
+    return games.filter((game) => game.winner === null);
+  }, [games]);
+
   // Ended games are games in which the winner has been decided
   const endedGames = useMemo(() => {
+    if (!games) return [];
     return games.filter((game) => game.winner !== null);
   }, [games]);
 
-  return (
-    <div className="w-full max-w-4xl space-y-12">
-      {userData ? (
-        <div>
-          <h2 className="text-2xl font-bold mb-4">Active Games</h2>
-          {userGames.length === 0 ? (
-            <div className="text-center py-12 border rounded-lg">
-              <p className="text-gray-500 mb-4">
-                You haven&apos;t joined any games yet
-              </p>
-              <Link
-                href="/create"
-                className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-              >
-                Create New Game
-              </Link>
-            </div>
-          ) : (
-            <div className="flex items-center gap-8 max-w-7xl overflow-y-scroll">
-              {userGames.map((game, index) => (
-                <Link
-                  key={`your-game-${index}`}
-                  href={`/game/${game.id}`}
-                  className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit"
-                >
-                  <GameBoard
-                    key={index}
-                    board={game.board}
-                    cellClassName="size-8 text-xl"
-                  />
-                  <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                    {formatStx(game["bet-amount"])} STX
-                  </div>
-                  <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                    Next Turn: {game["is-player-one-turn"] ? "X" : "O"}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="flex items-center gap-2">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500"></div>
+          <p className="text-gray-400">Loading games...</p>
         </div>
-      ) : null}
+      </div>
+    );
+  }
 
-      <div>
-        <h2 className="text-2xl font-bold mb-4">Joinable Games</h2>
-        {joinableGames.length === 0 ? (
-          <div className="text-center py-12 border rounded-lg">
-            <p className="text-gray-500 mb-4">
-              No joinable games found. Do you want to create a new one?
-            </p>
-            <Link
-              href="/create"
-              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-            >
-              Create New Game
-            </Link>
-          </div>
-        ) : (
-          <div className="flex items-center gap-8 max-w-7xl overflow-y-scroll">
-            {joinableGames.map((game, index) => (
-              <Link
-                key={`joinable-game-${index}`}
-                href={`/game/${game.id}`}
-                className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit"
-              >
-                <GameBoard
-                  key={index}
-                  board={game.board}
-                  cellClassName="size-8 text-xl"
-                />
-                <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                  {formatStx(game["bet-amount"])} STX
-                </div>
-                <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                  Next Turn: {game["is-player-one-turn"] ? "X" : "O"}
-                </div>
-              </Link>
+  if (!games || games.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-8 border border-gray-700 rounded-lg bg-gray-900">
+        <p className="text-gray-400 text-lg">No games found</p>
+        <p className="text-gray-500 text-sm mt-2">
+          Be the first to create a game!
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* My Games Section */}
+      {userData && myGames.length > 0 && (
+        <div>
+          <h3 className="text-xl font-bold mb-3">My Games ({myGames.length})</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {myGames.map((game) => (
+              <GameCard key={game.id} game={game} isMyGame={true} />
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div>
-        <h2 className="text-2xl font-bold mb-4">Ended Games</h2>
-        {endedGames.length === 0 ? (
-          <div className="text-center py-12 border rounded-lg">
-            <p className="text-gray-500 mb-4">
-              No ended games yet. Do you want to create a new one?
-            </p>
-            <Link
-              href="/create"
-              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-            >
-              Create New Game
-            </Link>
-          </div>
-        ) : (
-          <div className="flex items-center gap-8 max-w-7xl overflow-y-scroll">
-            {endedGames.map((game, index) => (
-              <Link
-                key={`ended-game-${index}`}
-                href={`/game/${game.id}`}
-                className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit"
-              >
-                <GameBoard
-                  key={index}
-                  board={game.board}
-                  cellClassName="size-8 text-xl"
-                />
-                <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                  {formatStx(game["bet-amount"])} STX
-                </div>
-                <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                  Winner: {game["is-player-one-turn"] ? "O" : "X"}
-                </div>
-              </Link>
+      {/* Active Games Section */}
+      {activeGames.length > 0 && (
+        <div>
+          <h3 className="text-xl font-bold mb-3">
+            Active Games ({activeGames.length})
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeGames.map((game) => (
+              <GameCard key={game.id} game={game} />
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Ended Games Section */}
+      {endedGames.length > 0 && (
+        <div>
+          <h3 className="text-xl font-bold mb-3">
+            Finished Games ({endedGames.length})
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {endedGames.map((game) => (
+              <GameCard key={game.id} game={game} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+interface GameCardProps {
+  game: Game;
+  isMyGame?: boolean;
+}
+
+function GameCard({ game, isMyGame = false }: GameCardProps) {
+  const { userData } = useStacks();
+  const userAddress = userData?.profile.stxAddress.testnet;
+
+  const gameStatus = game.winner
+    ? "Finished"
+    : game.playerTwo
+    ? "In Progress"
+    : "Waiting for Player";
+
+  const isWaitingForPlayer = !game.playerTwo && !game.winner;
+  const canJoin =
+    isWaitingForPlayer &&
+    userAddress &&
+    game.playerOne !== userAddress;
+
+  const isMyTurn =
+    userAddress &&
+    ((game.isPlayerOneTurn && game.playerOne === userAddress) ||
+      (!game.isPlayerOneTurn && game.playerTwo === userAddress));
+
+  return (
+    <Link
+      href={`/game/${game.id}`}
+      className="block p-4 border border-gray-700 rounded-lg bg-gray-900 hover:bg-gray-800 hover:border-blue-500 transition-all"
+    >
+      <div className="flex flex-col gap-2">
+        {/* Game ID and Status */}
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-bold text-blue-400">
+            Game #{game.id}
+          </span>
+          <span
+            className={`text-xs px-2 py-1 rounded ${
+              game.winner
+                ? "bg-gray-700 text-gray-300"
+                : game.playerTwo
+                ? "bg-green-900 text-green-300"
+                : "bg-yellow-900 text-yellow-300"
+            }`}
+          >
+            {gameStatus}
+          </span>
+        </div>
+
+        {/* Bet Amount */}
+        <div className="text-sm">
+          <span className="text-gray-400">Bet:</span>{" "}
+          <span className="font-semibold text-orange-400">
+            {formatStx(game.betAmount)} STX
+          </span>
+        </div>
+
+        {/* Players */}
+        <div className="flex flex-col gap-1 text-xs">
+          <div className="flex items-center gap-1">
+            <span className="text-blue-400">X:</span>
+            <span className="text-gray-300 truncate">
+              {game.playerOne.substring(0, 10)}...
+            </span>
+            {userAddress === game.playerOne && (
+              <span className="text-green-400">(You)</span>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="text-red-400">O:</span>
+            {game.playerTwo ? (
+              <>
+                <span className="text-gray-300 truncate">
+                  {game.playerTwo.substring(0, 10)}...
+                </span>
+                {userAddress === game.playerTwo && (
+                  <span className="text-green-400">(You)</span>
+                )}
+              </>
+            ) : (
+              <span className="text-gray-500 italic">Waiting...</span>
+            )}
+          </div>
+        </div>
+
+        {/* Winner */}
+        {game.winner && (
+          <div className="mt-2 p-2 bg-yellow-900/20 border border-yellow-700 rounded">
+            <span className="text-xs text-yellow-300">
+              🏆 Winner: {game.winner.substring(0, 10)}...
+              {userAddress === game.winner && " (You!)"}
+            </span>
+          </div>
+        )}
+
+        {/* Action Hints */}
+        {!game.winner && (
+          <div className="mt-2">
+            {canJoin && (
+              <span className="text-xs text-green-400">
+                💡 Click to join this game
+              </span>
+            )}
+            {isMyTurn && (
+              <span className="text-xs text-blue-400">
+                ⏰ Your turn to play!
+              </span>
+            )}
+            {isMyGame && !isMyTurn && game.playerTwo && (
+              <span className="text-xs text-gray-400">
+                ⏳ Waiting for opponent...
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    </Link>
   );
 }
