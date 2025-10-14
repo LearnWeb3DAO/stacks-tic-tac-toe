@@ -11,8 +11,8 @@ import {
   UIntCV,
 } from "@stacks/transactions";
 
-const CONTRACT_ADDRESS = "ST3P49R8XXQWG69S66MZASYPTTGNDKK0WW32RRJDN";
-const CONTRACT_NAME = "tic-tac-toe";
+const CONTRACT_ADDRESS = "ST2QK4128H22NH4H8MD2AVP72M0Q72TKS48VB5469";
+const CONTRACT_NAME = "tic-tac-toe-v2";
 
 type GameCV = {
   "player-one": PrincipalCV;
@@ -21,6 +21,7 @@ type GameCV = {
   "bet-amount": UIntCV;
   board: ListCV<UIntCV>;
   winner: OptionalCV<PrincipalCV>;
+  "undo-requester": OptionalCV<PrincipalCV>;
 };
 
 export type Game = {
@@ -31,6 +32,7 @@ export type Game = {
   "bet-amount": number;
   board: number[];
   winner: string | null;
+  "undo-requester": string | null;
 };
 
 export enum Move {
@@ -106,6 +108,10 @@ export async function getGame(gameId: number) {
     board: gameCV["board"].value.map((cell) => parseInt(cell.value.toString())),
     winner:
       gameCV["winner"].type === "some" ? gameCV["winner"].value.value : null,
+    "undo-requester":
+      gameCV["undo-requester"].type === "some"
+        ? gameCV["undo-requester"].value.value
+        : null,
   };
   return game;
 }
@@ -142,6 +148,28 @@ export async function play(gameId: number, moveIndex: number, move: Move) {
     contractName: CONTRACT_NAME,
     functionName: "play",
     functionArgs: [uintCV(gameId), uintCV(moveIndex), uintCV(move)],
+  };
+
+  return txOptions;
+}
+
+export async function requestUndo(gameId: number) {
+  const txOptions = {
+    contractAddress: CONTRACT_ADDRESS,
+    contractName: CONTRACT_NAME,
+    functionName: "request-undo",
+    functionArgs: [uintCV(gameId)],
+  };
+
+  return txOptions;
+}
+
+export async function approveUndo(gameId: number) {
+  const txOptions = {
+    contractAddress: CONTRACT_ADDRESS,
+    contractName: CONTRACT_NAME,
+    functionName: "approve-undo",
+    functionArgs: [uintCV(gameId)],
   };
 
   return txOptions;
