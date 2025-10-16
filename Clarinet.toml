@@ -5,10 +5,17 @@ authors = []
 telemetry = false
 cache_dir = './.cache'
 requirements = []
+
 [contracts.tic-tac-toe]
 path = 'contracts/tic-tac-toe.clar'
 clarity_version = 3
 epoch = 3.0
+
+[contracts.voting]
+path = 'contracts/voting.clar'
+clarity_version = 3
+epoch = 3.0
+
 [repl.analysis]
 passes = ['check_checker']
 

@@ -11,3 +11,12 @@ coverage
 *.info
 costs-reports.json
 node_modules
+
+# Personal notes and documentation templates
+MY_3_POSTS.md
+SOCIAL_POSTS_TEMPLATES.md
+DEPLOYMENT_STEPS.md
+DEPLOYMENT_INFO.md
+FEATURE_DOCUMENTATION.md
+PR_DESCRIPTION.md
+deployments/voting-only.yaml

@@ -1,4 +1,4 @@
-import { createNewGame, joinGame, Move, play } from "@/lib/contract";
+import { createNewGame, joinGame, Move, play, createProposal, vote } from "@/lib/contract";
 import { getStxBalance } from "@/lib/stx-utils";
 import {
   AppConfig,
@@ -124,14 +124,70 @@ export function useStacks() {
   }
 
   useEffect(() => {
-    if (userSession.isSignInPending()) {
-      userSession.handlePendingSignIn().then((userData) => {
-        setUserData(userData);
-      });
-    } else if (userSession.isUserSignedIn()) {
-      setUserData(userSession.loadUserData());
+    try {
+      if (userSession.isSignInPending()) {
+        userSession.handlePendingSignIn().then((userData) => {
+          setUserData(userData);
+        });
+      } else if (userSession.isUserSignedIn()) {
+        setUserData(userSession.loadUserData());
+      }
+    } catch (error) {
+      console.error("Error loading user session:", error);
+      // Clear corrupted session data
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("blockstack-session");
+      }
     }
   }, []);
+
+  async function handleCreateProposal(title: string, description: string) {
+    if (typeof window === "undefined") return;
+    if (!title || !description) {
+      window.alert("Please provide both title and description");
+      return;
+    }
+
+    try {
+      if (!userData) throw new Error("User not connected");
+      const txOptions = await createProposal(title, description);
+      await openContractCall({
+        ...txOptions,
+        appDetails,
+        onFinish: (data: any) => {
+          console.log(data);
+          window.alert("Proposal created successfully!");
+        },
+        postConditionMode: PostConditionMode.Allow,
+      });
+    } catch (_err) {
+      const err = _err as Error;
+      console.error(err);
+      window.alert(err.message);
+    }
+  }
+
+  async function handleVote(proposalId: number, voteYes: boolean) {
+    if (typeof window === "undefined") return;
+
+    try {
+      if (!userData) throw new Error("User not connected");
+      const txOptions = await vote(proposalId, voteYes);
+      await openContractCall({
+        ...txOptions,
+        appDetails,
+        onFinish: (data: any) => {
+          console.log(data);
+          window.alert("Vote submitted successfully!");
+        },
+        postConditionMode: PostConditionMode.Allow,
+      });
+    } catch (_err) {
+      const err = _err as Error;
+      console.error(err);
+      window.alert(err.message);
+    }
+  }
 
   useEffect(() => {
     if (userData) {
@@ -150,5 +206,7 @@ export function useStacks() {
     handleCreateGame,
     handleJoinGame,
     handlePlayGame,
+    handleCreateProposal,
+    handleVote,
   };
 }
