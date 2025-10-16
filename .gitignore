@@ -20,3 +20,4 @@ DEPLOYMENT_INFO.md
 FEATURE_DOCUMENTATION.md
 PR_DESCRIPTION.md
 deployments/voting-only.yaml
+deployments/deploy-voting-only.yaml
