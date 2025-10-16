@@ -10,9 +10,16 @@ plan:
       transactions:
         - contract-publish:
             contract-name: tic-tac-toe
-            expected-sender: ST3P49R8XXQWG69S66MZASYPTTGNDKK0WW32RRJDN
+            expected-sender: STA43VC8660WWNRHHWSXGK2VR4BVHGWN0Z63FXGD
             cost: 90730
-            path: contracts/tic-tac-toe.clar
+            path: "contracts\\tic-tac-toe.clar"
+            anchor-block-only: true
+            clarity-version: 3
+        - contract-publish:
+            contract-name: voting
+            expected-sender: STA43VC8660WWNRHHWSXGK2VR4BVHGWN0Z63FXGD
+            cost: 30230
+            path: "contracts\\voting.clar"
             anchor-block-only: true
             clarity-version: 3
       epoch: "3.0"
