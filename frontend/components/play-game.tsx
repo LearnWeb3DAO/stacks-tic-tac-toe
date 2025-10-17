@@ -13,8 +13,14 @@ interface PlayGameProps {
 
 export function PlayGame({ game }: PlayGameProps) {
   const { userData, handleJoinGame, handlePlayGame } = useStacks();
+
+  // Initial game board is the current `game.board` state
   const [board, setBoard] = useState(game.board);
+
+  // cell where user played their move. -1 denotes no move has been played
   const [playedMoveIndex, setPlayedMoveIndex] = useState(-1);
+
+  // If user is not logged in, don't show anything
   if (!userData) return null;
 
   const isPlayerOne =

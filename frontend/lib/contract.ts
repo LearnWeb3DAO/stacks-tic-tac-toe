@@ -9,9 +9,11 @@ import {
   TupleCV,
   uintCV,
   UIntCV,
+  standardPrincipalCV,
 } from "@stacks/transactions";
 
-const CONTRACT_ADDRESS = "ST3P49R8XXQWG69S66MZASYPTTGNDKK0WW32RRJDN";
+// REPLACE THESE WITH YOUR OWN
+const CONTRACT_ADDRESS = "ST2RSFWY4AJTJXK4ECCDRYY96CWAM2DXMNME6RB9N";
 const CONTRACT_NAME = "tic-tac-toe";
 
 type GameCV = {
@@ -51,16 +53,23 @@ export const EMPTY_BOARD = [
   Move.EMPTY,
 ];
 
+
 export async function getAllGames() {
   // Fetch the latest-game-id from the contract
-  const latestGameIdCV = (await fetchCallReadOnlyFunction({
-    contractAddress: CONTRACT_ADDRESS,
-    contractName: CONTRACT_NAME,
-    functionName: "get-latest-game-id",
-    functionArgs: [],
-    senderAddress: CONTRACT_ADDRESS,
-    network: STACKS_TESTNET,
-  })) as UIntCV;
+  let latestGameIdCV: UIntCV;
+  try {
+    latestGameIdCV = (await fetchCallReadOnlyFunction({
+      contractAddress: CONTRACT_ADDRESS,
+      contractName: CONTRACT_NAME,
+      functionName: "get-latest-game-id",
+      functionArgs: [],
+      senderAddress: CONTRACT_ADDRESS,
+      network: STACKS_TESTNET,
+    })) as UIntCV;
+  } catch (error) {
+    console.error("Failed to fetch latest game id:", error);
+    return [];
+  }
 
   // Convert the uintCV to a JS/TS number type
   const latestGameId = parseInt(latestGameIdCV.value.toString());
@@ -110,6 +119,9 @@ export async function getGame(gameId: number) {
   return game;
 }
 
+
+
+
 export async function createNewGame(
   betAmount: number,
   moveIndex: number,
@@ -145,4 +157,20 @@ export async function play(gameId: number, moveIndex: number, move: Move) {
   };
 
   return txOptions;
+}
+
+export async function getRating(address: string) {
+  // Read the player's rating by calling the contract's `get-rating` read-only.
+  const ratingCV = (await fetchCallReadOnlyFunction({
+    contractAddress: CONTRACT_ADDRESS,
+    contractName: CONTRACT_NAME,
+    functionName: "get-rating",
+    // Convert the address to a Clarity principal argument.
+    functionArgs: [standardPrincipalCV(address)],
+    senderAddress: CONTRACT_ADDRESS,
+    network: STACKS_TESTNET,
+  })) as UIntCV;
+
+  // Convert the Clarity uint response into a JavaScript number.
+  return parseInt(ratingCV.value.toString());
 }
