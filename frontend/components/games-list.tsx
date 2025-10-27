@@ -45,6 +45,7 @@ export function GamesList({ games }: { games: Game[] }) {
 
   return (
     <div className="w-full max-w-4xl space-y-12">
+      {/* Active Games Section */}
       {userData ? (
         <div>
           <h2 className="text-2xl font-bold mb-4">Active Games</h2>
@@ -66,7 +67,7 @@ export function GamesList({ games }: { games: Game[] }) {
                 <Link
                   key={`your-game-${index}`}
                   href={`/game/${game.id}`}
-                  className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit"
+                  className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit hover:border-blue-500 transition-colors"
                 >
                   <GameBoard
                     key={index}
@@ -79,6 +80,10 @@ export function GamesList({ games }: { games: Game[] }) {
                   <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
                     Next Turn: {game["is-player-one-turn"] ? "X" : "O"}
                   </div>
+                  {/* NEW: Show move count */}
+                  <div className="text-sm px-1 py-0.5 bg-gray-700 rounded text-center w-full text-gray-400">
+                    📜 {game["move-count"]} {game["move-count"] === 1 ? "move" : "moves"}
+                  </div>
                 </Link>
               ))}
             </div>
@@ -86,6 +91,7 @@ export function GamesList({ games }: { games: Game[] }) {
         </div>
       ) : null}
 
+      {/* Joinable Games Section */}
       <div>
         <h2 className="text-2xl font-bold mb-4">Joinable Games</h2>
         {joinableGames.length === 0 ? (
@@ -106,7 +112,7 @@ export function GamesList({ games }: { games: Game[] }) {
               <Link
                 key={`joinable-game-${index}`}
                 href={`/game/${game.id}`}
-                className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit"
+                className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit hover:border-green-500 transition-colors"
               >
                 <GameBoard
                   key={index}
@@ -116,8 +122,12 @@ export function GamesList({ games }: { games: Game[] }) {
                 <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
                   {formatStx(game["bet-amount"])} STX
                 </div>
-                <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
-                  Next Turn: {game["is-player-one-turn"] ? "X" : "O"}
+                <div className="text-md px-1 py-0.5 bg-green-800 rounded text-center w-full">
+                  Join Now!
+                </div>
+                {/* NEW: Show move count (always 1 for joinable games) */}
+                <div className="text-sm px-1 py-0.5 bg-gray-700 rounded text-center w-full text-gray-400">
+                  📜 {game["move-count"]} move
                 </div>
               </Link>
             ))}
@@ -125,6 +135,7 @@ export function GamesList({ games }: { games: Game[] }) {
         )}
       </div>
 
+      {/* Ended Games Section */}
       <div>
         <h2 className="text-2xl font-bold mb-4">Ended Games</h2>
         {endedGames.length === 0 ? (
@@ -145,7 +156,7 @@ export function GamesList({ games }: { games: Game[] }) {
               <Link
                 key={`ended-game-${index}`}
                 href={`/game/${game.id}`}
-                className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit"
+                className="shrink-0 flex flex-col gap-2 border p-4 rounded-md border-gray-700 bg-gray-900 w-fit hover:border-yellow-500 transition-colors"
               >
                 <GameBoard
                   key={index}
@@ -155,8 +166,12 @@ export function GamesList({ games }: { games: Game[] }) {
                 <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
                   {formatStx(game["bet-amount"])} STX
                 </div>
-                <div className="text-md px-1 py-0.5 bg-gray-800 rounded text-center w-full">
+                <div className="text-md px-1 py-0.5 bg-yellow-800 rounded text-center w-full">
                   Winner: {game["is-player-one-turn"] ? "O" : "X"}
+                </div>
+                {/* NEW: Show move count with view history hint */}
+                <div className="text-sm px-1 py-0.5 bg-gray-700 rounded text-center w-full text-gray-400 hover:text-gray-300 transition-colors">
+                  📜 {game["move-count"]} {game["move-count"] === 1 ? "move" : "moves"} · View History
                 </div>
               </Link>
             ))}

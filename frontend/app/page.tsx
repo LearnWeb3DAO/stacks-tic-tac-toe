@@ -1,7 +1,8 @@
 import { GamesList } from "@/components/games-list";
 import { getAllGames } from "@/lib/contract";
 
-export const dynamic = "force-dynamic";
+// Cache the page for 30 seconds to avoid repeated API calls
+export const revalidate = 30;
 
 export default async function Home() {
   const games = await getAllGames();
