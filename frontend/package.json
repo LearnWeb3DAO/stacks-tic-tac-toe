@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@stacks/connect": "^7.10.0",
+    "@stacks/connect": "^8.2.0",
     "@stacks/network": "^7.0.2",
     "@stacks/transactions": "^7.0.2",
     "next": "15.1.5",
@@ -23,6 +23,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.1.5",
+    "pino-pretty": "^13.1.2",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"

@@ -50,8 +50,18 @@ plan:
     - id: 0
       transactions:
         - emulated-contract-publish:
-            contract-name: tic-tac-toe
+            contract-name: game-tournament-trait
             emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
-            path: contracts/tic-tac-toe.clar
+            path: contracts/game-tournament-trait.clar
+            clarity-version: 3
+        - emulated-contract-publish:
+            contract-name: tic_tac_toe_tournament
+            emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
+            path: contracts/tic_tac_toe_tournament.clar
+            clarity-version: 3
+        - emulated-contract-publish:
+            contract-name: tic_tac_toe
+            emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
+            path: contracts/tic_tac_toe.clar
             clarity-version: 3
       epoch: "3.0"
